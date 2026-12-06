@@ -1,9 +1,10 @@
 # Supabase pauses free projects after 7 days without activity.
-# This runs twice a week and makes one small read, so the database stays awake. It costs nothing.
+# Supabase asks for "a few user requests to the database each day", so this runs twice a day
+# and makes three small reads each time. It costs nothing. (Updated 6 Dec 2026; twice a week was not enough.)
 name: Keep database awake
 on:
   schedule:
-    - cron: "17 3 * * 1,4"   # Mondays and Thursdays, 03:17 UTC
+    - cron: "17 3,15 * * *"   # every day at 03:17 and 15:17 UTC (08:47 and 20:47 India time)
   workflow_dispatch: {}
 jobs:
   ping:
@@ -15,6 +16,10 @@ jobs:
           URL=$(grep -oP 'supabaseUrl:\s*"\K[^"]+' config.js || true)
           KEY=$(grep -oP 'supabaseAnonKey:\s*"\K[^"]+' config.js || true)
           if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "Database not configured yet; nothing to do."; exit 0; fi
-          code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/conferences?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
-          echo "Database answered with HTTP $code"
-          test "$code" = "200"
+          ok=0
+          for q in "conferences?select=id&limit=1" "conferences?select=id,name&order=start_date.asc&limit=5" "conferences?select=id&archived=eq.false&limit=1"; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "$URL/rest/v1/$q" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+            echo "Database answered with HTTP $code"
+            [ "$code" = "200" ] && ok=$((ok+1))
+          done
+          test "$ok" -ge 1

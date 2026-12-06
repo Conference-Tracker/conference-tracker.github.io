@@ -1,0 +1,20 @@
+# Keeps the free Supabase project awake by reading one row every three days.
+# Supabase pauses free projects after 7 days without activity.
+# The key below is the public "anon" key, the same one already in config.js.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 3 */3 * *"   # every third day, 03:17 UTC (08:47 India time)
+  workflow_dispatch:          # lets you run it by hand from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read one conference
+        run: |
+          curl -sS --fail -o /dev/null -w "Supabase answered: %{http_code}\n" \
+            "https://uwgzfsiznawzuwevfulv.supabase.co/rest/v1/conferences?select=id&limit=1" \
+            -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV3Z3pmc2l6bmF3enV3ZXZmdWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0NzIwMzIsImV4cCI6MjExMDA0ODAzMn0.RjLDbOfZUjnxGn4C62xAJb0FbvqMj-xZeedWD6fqaFM" \
+            -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV3Z3pmc2l6bmF3enV3ZXZmdWx2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0NzIwMzIsImV4cCI6MjExMDA0ODAzMn0.RjLDbOfZUjnxGn4C62xAJb0FbvqMj-xZeedWD6fqaFM"
